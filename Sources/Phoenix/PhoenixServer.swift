@@ -59,8 +59,9 @@ public struct PhoenixServer: Sendable {
             )
         ])
         try await session.send([biomes.packet()])
+        var view = ChunkView(position: FlatWorld.spawn, radius: negotiated.radius)
         try await session.spawn(
-            at: FlatWorld.spawn, with: world.chunks(radius: negotiated.radius),
+            at: FlatWorld.spawn, with: world.chunks(in: view),
             actorIdentifiers: AvailableActorIdentifiers(names: ["minecraft:player"])
         )
         let initial = try await session.waitForSpawn(pendingPackets: negotiated.pendingPackets)
@@ -69,12 +70,29 @@ public struct PhoenixServer: Sendable {
         )
         try await session.send([inventory.packet()])
 
+        var lastViewTick: UInt64?
         var batch: [BedrockPacket]? = initial
         while let packets = batch {
             for packet in packets {
                 switch packet.id {
                 case PlayerAuthInput.packetID:
-                    onMovement(try PlayerAuthInput(decoding: packet))
+                    let input = try PlayerAuthInput(decoding: packet)
+                    onMovement(input)
+                    guard lastViewTick.map({ input.tick > $0 }) ?? true,
+                          let moved = ChunkView(position: input.position, radius: view.radius) else { continue }
+                    lastViewTick = input.tick
+                    if moved.centre != view.centre {
+                        try await publish(moved, excluding: view, on: session)
+                    }
+                    view = moved
+                case RequestChunkRadius.packetID:
+                    let request = try RequestChunkRadius(decoding: packet)
+                    let radius = try await session.updateChunkRadius(request, maximum: maximumChunkRadius)
+                    if radius != view.radius {
+                        let resized = ChunkView(position: view.position, radius: radius)
+                        try await publish(resized, excluding: view, on: session)
+                        view = resized
+                    }
                 case NetworkStackLatency.packetID:
                     if let reply = try NetworkStackLatency.response(to: packet) {
                         try await session.send([reply])
@@ -86,6 +104,16 @@ public struct PhoenixServer: Sendable {
                 }
             }
             batch = try await session.receive()
+        }
+    }
+
+    private func publish(_ view: ChunkView, excluding previous: ChunkView, on session: BedrockSession) async throws {
+        let publisher = NetworkChunkPublisherUpdate(position: view.position, radiusInBlocks: UInt32(view.radius) * 16)
+        try await session.send([publisher.packet()])
+        let chunks = world.chunks(in: view, excluding: previous)
+        for start in stride(from: 0, to: chunks.count, by: 16) {
+            let end = min(start + 16, chunks.count)
+            try await session.send(try chunks[start..<end].map { try $0.packet() })
         }
     }
 }

@@ -21,13 +21,35 @@ struct FlatWorld: Sendable {
         payload = try LevelChunkPayload(subChunks: sections, biomes: biomes).encode()
     }
 
-    func chunks(radius: Int32) -> [LevelChunk] {
-        (-radius...radius).flatMap { x in
-            (-radius...radius).map { z in
-                LevelChunk(
+    func chunks(in view: ChunkView, excluding previous: ChunkView? = nil) -> [LevelChunk] {
+        view.x.flatMap { x in
+            view.z.compactMap { z in
+                if let previous, previous.x.contains(x), previous.z.contains(z) { return nil }
+                return LevelChunk(
                     x: x, z: z, dimension: 0, subChunkCount: UInt32(Self.sectionRange.count), payload: payload
                 )
             }
         }
+    }
+}
+
+struct ChunkView: Sendable {
+    let position: SIMD3<Int32>
+    let radius: Int32
+
+    var centre: SIMD2<Int32> { SIMD2(position.x >> 4, position.z >> 4) }
+    var x: ClosedRange<Int32> { (centre.x - radius)...(centre.x + radius) }
+    var z: ClosedRange<Int32> { (centre.y - radius)...(centre.y + radius) }
+
+    init(position: SIMD3<Int32>, radius: Int32) {
+        self.position = position
+        self.radius = radius
+    }
+
+    init?(position: SIMD3<Float>, radius: Int32) {
+        guard let x = Int32(exactly: position.x.rounded(.down)),
+              let y = Int32(exactly: position.y.rounded(.down)),
+              let z = Int32(exactly: position.z.rounded(.down)) else { return nil }
+        self.init(position: SIMD3(x, y, z), radius: radius)
     }
 }
