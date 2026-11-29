@@ -1,0 +1,8 @@
+{
+  "name": "Phoenix Server",
+  "world": "Powered by Phoenix",
+  "address": "127.0.0.1",
+  "port": 19132,
+  "players": 8,
+  "library": "/usr/local/lib/libdatachannel.so"
+}

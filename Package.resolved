@@ -1,0 +1,57 @@
+{
+  "originHash" : "34323cef5338f583fd2e565d79b987a8068692c1968503276847e8fdb3ffc2fa",
+  "pins" : [
+    {
+      "identity" : "cryptoswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/krzyzanowskim/CryptoSwift.git",
+      "state" : {
+        "revision" : "e45a26384239e028ec87fbcc788f513b67e10d8f",
+        "version" : "1.9.0"
+      }
+    },
+    {
+      "identity" : "nethernet",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/bedrock-swift/nethernet.git",
+      "state" : {
+        "revision" : "821f98e735904c3d32c7d5eaad02528907f26d29"
+      }
+    },
+    {
+      "identity" : "raknet",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/bedrock-swift/raknet.git",
+      "state" : {
+        "revision" : "49151d10ed2d40f6d8279fafb8b2b747b2385aa7"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "97fd57437fc94cfa6b62f2b8f84c50f433534e17",
+        "version" : "1.7.5"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto.git",
+      "state" : {
+        "revision" : "da9d28d69ebe3894b18376c8f2395c2f37b8448f",
+        "version" : "4.5.2"
+      }
+    },
+    {
+      "identity" : "waygate",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/bedrock-swift/waygate.git",
+      "state" : {
+        "revision" : "c4d7324dbe83a012d6e80412747233c82b83b325"
+      }
+    }
+  ],
+  "version" : 3
+}
