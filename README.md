@@ -24,7 +24,7 @@ cp config.example.json config.json
 swift run phoenix config.json
 ```
 
-The example binds to loopback. For remote clients, set an IPv4 listen address and allow both TCP and UDP on the configured port. An optional `signingKey` points to a P-384 private key in PEM format for a stable server identity.
+The example binds to loopback. For remote clients, set an IPv4 listen address and allow both TCP and UDP on the configured port.
 
 ## Testing
 
