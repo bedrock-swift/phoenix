@@ -5,10 +5,9 @@
 Minecraft Bedrock Edition server in Swift
 
 ![Swift 6.1+](https://img.shields.io/badge/Swift-6.1%2B-orange?style=flat-square&logo=swift)
-![NetherNet](https://img.shields.io/badge/transport-NetherNet-orange?style=flat-square)
 [![MIT license](https://img.shields.io/github/license/bedrock-swift/phoenix?style=flat-square)](LICENSE)
 
-<img src="assets/phoenix.png" width="720" alt="An orange swift perched on a grass block">
+<img src="assets/phoenix.png" width="520" alt="An orange swift perched on a grass block">
 
 <a href="https://dsc.gg/bedrock-swift"><img src="https://bedrock-swift-discord.truetemm.workers.dev/discord.svg" width="320" alt="Bedrock Swift on Discord"></a>
 
