@@ -41,6 +41,7 @@ public struct PhoenixServer: Sendable {
         var settings = StartGame.World(name: worldName, baseGameVersion: gameVersion)
         settings.generator = 2
         settings.multiplayerGame = true
+        settings.commandsEnabled = true
         settings.spawn = FlatWorld.spawn
         var game = StartGame(
             player: .init(uniqueID: Int64(bitPattern: runtimeID), runtimeID: runtimeID, position: FlatWorld.playerPosition),
@@ -93,6 +94,11 @@ public struct PhoenixServer: Sendable {
                         try await publish(resized, excluding: view, on: session)
                         view = resized
                     }
+                case CommandRequest.packetID:
+                    guard packet.sender == 0, packet.target == 0 else { continue }
+                    let request = try CommandRequest(decoding: packet)
+                    let output = ServerCommands(gameVersion: gameVersion).execute(request)
+                    try await session.send([output.packet()])
                 case NetworkStackLatency.packetID:
                     if let reply = try NetworkStackLatency.response(to: packet) {
                         try await session.send([reply])
