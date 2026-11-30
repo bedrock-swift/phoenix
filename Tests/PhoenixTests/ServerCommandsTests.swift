@@ -11,7 +11,7 @@ import WayGate
     #expect(try CommandOutput(decoding: reply.packet()) == reply)
     #expect(reply.origin == origin)
     #expect(reply.successCount == 1)
-    #expect(reply.messages.map(\.text) == ["Phoenix • Bedrock 1.26.60"])
+    #expect(reply.messages.map(\.text) == ["Phoenix for Bedrock 1.26.60"])
 }
 
 @Test func commandsRejectInvalidArgumentsAndNonPlayerOrigins() {

@@ -20,7 +20,7 @@ struct ServerCommands {
                 : reply("Usage: /help", to: request, success: false)
         case "version":
             return words.count == 1
-                ? reply("Phoenix • Bedrock \(gameVersion)", to: request)
+                ? reply("Phoenix for Bedrock \(gameVersion)", to: request)
                 : reply("Usage: /version", to: request, success: false)
         default:
             return reply("Unknown command", to: request, success: false)
