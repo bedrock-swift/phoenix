@@ -27,9 +27,10 @@ actor Players {
 
     func join() async -> UInt64 {
         current += 1
+        let id = current
         status.players += 1
         await handler.setStatus(status)
-        return current
+        return id
     }
 
     func leave() async {
