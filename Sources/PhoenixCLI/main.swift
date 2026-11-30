@@ -58,7 +58,9 @@ guard config.port > 0, (1...128).contains(config.players) else {
 let version = config.gameVersion ?? BedrockProtocol.currentVersion
 let game = try PhoenixServer(worldName: config.world, gameVersion: version)
 let socket = try SignalingSocket(address: config.address, port: config.port)
-let library = try LibDataChannel(libraryPath: config.library, icePorts: config.port...config.port)
+let library = try LibDataChannel(
+    libraryPath: config.library, icePorts: config.port...config.port, enableICEUDPMux: true
+)
 let signer: NetherNetSigningKey
 if let key = config.signingKey {
     signer = try NetherNetSigningKey(

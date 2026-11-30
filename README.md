@@ -17,7 +17,7 @@ Phoenix uses [WayGate](https://github.com/bedrock-swift/waygate) for the game pr
 
 ## Getting started
 
-The server runs on Linux with Swift 6.1 or later and [libdatachannel](https://github.com/paullouisageneau/libdatachannel). Copy the example configuration and set the path to the shared library.
+The server runs on Linux with Swift 6.1 or later and [libdatachannel](https://github.com/paullouisageneau/libdatachannel) built with libjuice. Copy the example configuration and set the path to the shared library.
 
 ```sh
 cp config.example.json config.json

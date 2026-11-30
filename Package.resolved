@@ -1,5 +1,5 @@
 {
-  "originHash" : "34323cef5338f583fd2e565d79b987a8068692c1968503276847e8fdb3ffc2fa",
+  "originHash" : "d282fa13091c6f85d3371528d4031df7fcf7075daacc1dc7ba8b61eca97de161",
   "pins" : [
     {
       "identity" : "cryptoswift",
@@ -15,7 +15,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bedrock-swift/nethernet.git",
       "state" : {
-        "revision" : "821f98e735904c3d32c7d5eaad02528907f26d29"
+        "revision" : "5f2a614618a93f3a94d9001c498dd1ecffb6ff04"
       }
     },
     {
@@ -49,7 +49,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bedrock-swift/waygate.git",
       "state" : {
-        "revision" : "c4d7324dbe83a012d6e80412747233c82b83b325"
+        "revision" : "3b434be3cb39a8eccd5e3e371e062b7308f377f4"
       }
     }
   ],
