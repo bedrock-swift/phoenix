@@ -2,6 +2,7 @@ import Foundation
 import WayGate
 
 public struct PhoenixServer: Sendable {
+    private let presence = PlayerPresence()
     private let world: FlatWorld
     private let worldName: String
     private let gameVersion: String
@@ -60,7 +61,7 @@ public struct PhoenixServer: Sendable {
             )
         ])
         try await session.send([biomes.packet()])
-        var view = ChunkView(position: FlatWorld.spawn, radius: negotiated.radius)
+        let view = ChunkView(position: FlatWorld.spawn, radius: negotiated.radius)
         try await session.spawn(
             at: FlatWorld.spawn, with: world.chunks(in: view),
             actorIdentifiers: AvailableActorIdentifiers(names: ["minecraft:player"])
@@ -72,9 +73,76 @@ public struct PhoenixServer: Sendable {
         let commands = ServerCommands(gameVersion: gameVersion)
         try await session.send([inventory.packet(), ServerCommands.available.packet()])
 
+        let events = PlayerPresence.Events.makeStream(bufferingPolicy: .bufferingOldest(256))
+        let listing = playerListing(for: session, runtimeID: runtimeID)
+        try await presence.join(runtimeID: runtimeID, listing: listing, events: events.continuation)
+        do {
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask { await Self.read(session, after: initial, into: events.continuation) }
+                do {
+                    try await playEvents(events.stream, session: session, view: view, commands: commands, onMovement: onMovement)
+                } catch {
+                    await session.close()
+                    throw error
+                }
+                await session.close()
+                group.cancelAll()
+            }
+        } catch {
+            await presence.leave(runtimeID: runtimeID)
+            throw error
+        }
+        await presence.leave(runtimeID: runtimeID)
+    }
+
+    private func playerListing(for session: BedrockSession, runtimeID: UInt64) -> PlayerList.Player? {
+        guard let identity = session.identity, let skin = try? PlayerSkinData(clientData: session.clientData) else {
+            return nil
+        }
+        let platform = try? JSONDecoder().decode(ClientPlatform.self, from: session.clientData)
+        return PlayerList.Player(
+            id: identity.id, entityUniqueID: Int64(bitPattern: runtimeID),
+            username: identity.displayName, xuid: identity.xuid, buildPlatform: platform?.deviceOS ?? 0, skin: skin
+        )
+    }
+
+    private struct ClientPlatform: Decodable {
+        let deviceOS: Int32
+
+        enum CodingKeys: String, CodingKey {
+            case deviceOS = "DeviceOS"
+        }
+    }
+
+    private static func read(
+        _ session: BedrockSession, after initial: [BedrockPacket], into events: PlayerPresence.Events.Continuation
+    ) async {
+        defer { events.finish() }
+        if !initial.isEmpty, !PlayerPresence.enqueue(.incoming(initial), on: events) { return }
+        do {
+            while let packets = try await session.receive() {
+                if !PlayerPresence.enqueue(.incoming(packets), on: events) { return }
+            }
+        } catch {
+            events.finish(throwing: error)
+        }
+    }
+
+    private func playEvents(
+        _ events: PlayerPresence.Events, session: BedrockSession, view initialView: ChunkView,
+        commands: ServerCommands, onMovement: @Sendable (PlayerAuthInput) -> Void
+    ) async throws {
+        var view = initialView
         var lastViewTick: UInt64?
-        var batch: [BedrockPacket]? = initial
-        while let packets = batch {
+        for try await event in events {
+            let packets: [BedrockPacket]
+            switch event {
+            case .incoming(let batch):
+                packets = batch
+            case .outgoing(let batch):
+                try await session.send(batch)
+                continue
+            }
             for packet in packets {
                 switch packet.id {
                 case PlayerAuthInput.packetID:
@@ -110,7 +178,6 @@ public struct PhoenixServer: Sendable {
                     break
                 }
             }
-            batch = try await session.receive()
         }
     }
 

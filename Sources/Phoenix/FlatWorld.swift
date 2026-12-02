@@ -2,7 +2,8 @@ import WayGate
 
 struct FlatWorld: Sendable {
     static let spawn = SIMD3<Int32>(0, 64, 0)
-    static let playerPosition = SIMD3<Float>(0.5, 65.62, 0.5)
+    static let spawnPosition = SIMD3<Float>(0.5, 64, 0.5)
+    static let playerPosition = spawnPosition + SIMD3(0, 1.62, 0)
     static let sectionRange: ClosedRange<Int8> = -4...19
     static let floorY: Int8 = 3
     static let air: UInt32 = 3_690_217_760

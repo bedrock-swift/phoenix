@@ -1,0 +1,56 @@
+import Foundation
+import Testing
+import WayGate
+@testable import Phoenix
+
+@Test func playersSeeOneAnotherJoinAndLeave() async throws {
+    let presence = PlayerPresence()
+    let first = PlayerPresence.Events.makeStream()
+    let second = PlayerPresence.Events.makeStream()
+    defer {
+        first.continuation.finish()
+        second.continuation.finish()
+    }
+
+    let json = """
+        {"SkinId":"skin","SkinData":"AQID/w==","SkinImageWidth":1,"SkinImageHeight":1,"SkinResourcePatch":"e30="}
+        """
+    let skin = try PlayerSkinData(clientData: Data(json.utf8))
+    let alex = PlayerList.Player(
+        id: UUID(), entityUniqueID: 1, username: "Alex", xuid: "", buildPlatform: 0, skin: skin
+    )
+    let steve = PlayerList.Player(
+        id: UUID(), entityUniqueID: 2, username: "Steve", xuid: "", buildPlatform: 0, skin: skin
+    )
+    try await presence.join(runtimeID: 1, listing: alex, events: first.continuation)
+    try await presence.join(runtimeID: 2, listing: steve, events: second.continuation)
+    await presence.leave(runtimeID: 2)
+    first.continuation.finish()
+    second.continuation.finish()
+
+    var forAlex = first.stream.makeAsyncIterator()
+    var forSteve = second.stream.makeAsyncIterator()
+    #expect(try PlayerList(decoding: try await nextBatch(&forAlex)[0]).entries == [.add(alex)])
+    #expect(try PlayerList(decoding: try await nextBatch(&forSteve)[0]).entries == [.add(steve)])
+    let steveJoined = try await nextBatch(&forAlex)
+    let alexJoined = try await nextBatch(&forSteve)
+    #expect(steveJoined.map(\.id) == [PlayerList.packetID, AddPlayer.packetID])
+    #expect(alexJoined.map(\.id) == [PlayerList.packetID, AddPlayer.packetID])
+    let spawned = try AddPlayer(decoding: steveJoined[1])
+    #expect(spawned.id == steve.id)
+    #expect(spawned.position.y == Float(FlatWorld.spawn.y))
+    #expect(try AddPlayer(decoding: alexJoined[1]).id == alex.id)
+    let steveLeft = try await nextBatch(&forAlex)
+    #expect(try RemoveActor(decoding: steveLeft[0]).uniqueID == 2)
+    #expect(try PlayerList(decoding: steveLeft[1]).entries == [.remove(steve.id)])
+    #expect(try await forAlex.next() == nil)
+    #expect(try await forSteve.next() == nil)
+}
+
+private func nextBatch(_ events: inout PlayerPresence.Events.Iterator) async throws -> [BedrockPacket] {
+    guard case .outgoing(let packets) = try await events.next() else {
+        Issue.record("missing outgoing player event")
+        throw BedrockError.malformed
+    }
+    return packets
+}
