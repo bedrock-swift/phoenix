@@ -2,6 +2,7 @@ import Foundation
 import WayGate
 
 public struct PhoenixServer: Sendable {
+    public static let gameMode: Int32 = 2
     private let presence = PlayerPresence()
     private let world: FlatWorld
     private let worldName: String
@@ -41,11 +42,16 @@ public struct PhoenixServer: Sendable {
         let pending = try await session.negotiateResourcePacks(packs)
         var settings = StartGame.World(name: worldName, baseGameVersion: gameVersion)
         settings.generator = 2
+        settings.gameMode = Self.gameMode
+        settings.playerPermissions = FlatWorld.memberPermission
         settings.multiplayerGame = true
         settings.commandsEnabled = true
         settings.spawn = FlatWorld.spawn
         var game = StartGame(
-            player: .init(uniqueID: Int64(bitPattern: runtimeID), runtimeID: runtimeID, position: FlatWorld.playerPosition),
+            player: .init(
+                uniqueID: Int64(bitPattern: runtimeID), runtimeID: runtimeID,
+                gameMode: Self.gameMode, position: FlatWorld.playerPosition
+            ),
             world: settings, gameVersion: gameVersion
         )
         game.multiplayerCorrelationID = UUID().uuidString.lowercased()
@@ -71,7 +77,11 @@ public struct PhoenixServer: Sendable {
             windowID: 0, slots: Array(repeating: .empty, count: 36), container: FullContainerName(id: 0)
         )
         let commands = ServerCommands(gameVersion: gameVersion)
-        try await session.send([inventory.packet(), ServerCommands.available.packet()])
+        let abilities = UpdateAbilities(data: FlatWorld.abilities(for: game.player.uniqueID))
+        try await session.send([
+            abilities.packet(), FlatWorld.adventureSettings.packet(), inventory.packet(),
+            ServerCommands.available.packet()
+        ])
 
         let events = PlayerPresence.Events.makeStream(bufferingPolicy: .bufferingOldest(256))
         let listing = playerListing(for: session, runtimeID: runtimeID)

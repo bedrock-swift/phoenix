@@ -9,6 +9,19 @@ struct FlatWorld: Sendable {
     static let air: UInt32 = 3_690_217_760
     static let bedrock: UInt32 = 4_121_722_107
 
+    static let memberPermission: UInt8 = 1
+    static let adventureSettings = UpdateAdventureSettings(
+        noPlayerAttacksOnMobs: true, noMobAttacksOnPlayers: true, immutableWorld: true
+    )
+
+    static func abilities(for uniqueID: Int64) -> AbilityData {
+        let controlled: PlayerAbilities = [.build, .mine, .attackPlayers, .attackMobs, .invulnerable]
+        return AbilityData(
+            uniqueID: uniqueID, playerPermissions: memberPermission, commandPermissions: 0,
+            layers: [.init(kind: .base, abilities: controlled, values: .invulnerable)]
+        )
+    }
+
     private let payload: [UInt8]
 
     init() throws {

@@ -44,6 +44,8 @@ import WayGate
     #expect(alexJoined.map(\.id) == [PlayerList.packetID, AddPlayer.packetID, MoveActorAbsolute.packetID])
     let spawned = try AddPlayer(decoding: steveJoined[1])
     #expect(spawned.id == steve.id)
+    #expect(spawned.gameType == 2)
+    #expect(spawned.abilities == FlatWorld.abilities(for: steve.entityUniqueID))
     #expect(spawned.position.y == Float(FlatWorld.spawn.y))
     #expect(try AddPlayer(decoding: alexJoined[1]).id == alex.id)
     let alexMoved = try MoveActorAbsolute(decoding: alexJoined[2])

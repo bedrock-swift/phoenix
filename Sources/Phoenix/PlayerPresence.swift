@@ -35,7 +35,7 @@ actor PlayerPresence {
             let actor = try AddPlayer(
                 id: listing.id, username: listing.username, runtimeID: runtimeID,
                 platformChatID: listing.platformChatID, position: FlatWorld.spawnPosition,
-                abilities: .init(uniqueID: listing.entityUniqueID, playerPermissions: 1, commandPermissions: 0, layers: []),
+                gameType: PhoenixServer.gameMode, abilities: FlatWorld.abilities(for: listing.entityUniqueID),
                 buildPlatform: listing.buildPlatform
             ).packet()
             spawn = [entry, actor]

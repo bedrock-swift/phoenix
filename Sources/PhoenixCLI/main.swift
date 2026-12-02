@@ -77,7 +77,7 @@ let identity = HTTPJoinIdentity(
 let listener = try NetherNetHTTPListener(library: library, maximumConnections: config.players, identity: identity)
 let status = HTTPServerStatus(
     name: config.name, world: config.world, protocolVersion: Int(BedrockProtocol.currentNumber),
-    version: version, players: 0, capacity: config.players, gameMode: 0
+    version: version, players: 0, capacity: config.players, gameMode: Int(PhoenixServer.gameMode)
 )
 let handler = NetherNetHTTPHandler(listener: listener, status: status)
 let slots = Players(handler: handler, status: status)

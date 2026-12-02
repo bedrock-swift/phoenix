@@ -8,7 +8,7 @@ let package = Package(
         .executable(name: "phoenix", targets: ["PhoenixCLI"])
     ],
     dependencies: [
-        .package(url: "https://github.com/bedrock-swift/waygate.git", revision: "54266c053728dc54259bdfb3add86498810c301d"),
+        .package(url: "https://github.com/bedrock-swift/waygate.git", revision: "f0ace8d79b8cb834438fe93ae7c1592b78bbd29a"),
         .package(url: "https://github.com/bedrock-swift/nethernet.git", revision: "5f2a614618a93f3a94d9001c498dd1ecffb6ff04")
     ],
     targets: [

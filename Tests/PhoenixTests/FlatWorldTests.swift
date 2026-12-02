@@ -28,3 +28,16 @@ import WayGate
     #expect(world.chunks(in: moved, excluding: expanded).isEmpty)
     #expect(ChunkView(position: SIMD3<Float>(.infinity, 0, 0), radius: 1) == nil)
 }
+
+@Test func flatWorldDisablesBlockEditingAndCombat() throws {
+    let rules = try UpdateAdventureSettings(decoding: FlatWorld.adventureSettings.packet())
+    #expect(rules.immutableWorld)
+    #expect(rules.noPlayerAttacksOnMobs)
+    #expect(rules.noMobAttacksOnPlayers)
+    let abilities = try UpdateAbilities(decoding: UpdateAbilities(data: FlatWorld.abilities(for: 17)).packet())
+    #expect(abilities.data.uniqueID == 17)
+    let base = try #require(abilities.data.layers.first)
+    #expect(base.kind == .base)
+    #expect(base.abilities.isSuperset(of: [.build, .mine, .attackPlayers, .attackMobs]))
+    #expect(base.values == .invulnerable)
+}

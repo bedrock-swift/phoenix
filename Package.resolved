@@ -1,5 +1,5 @@
 {
-  "originHash" : "21c7aa1c9a2a6dbfca56b602d59db54f3703fdd2bdcc500a609c1af28b287df8",
+  "originHash" : "341d216804758db1fed72fa787672c714aab5e659ebab5b019c28cde3ca3c6b2",
   "pins" : [
     {
       "identity" : "cryptoswift",
@@ -49,7 +49,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bedrock-swift/waygate.git",
       "state" : {
-        "revision" : "54266c053728dc54259bdfb3add86498810c301d"
+        "revision" : "f0ace8d79b8cb834438fe93ae7c1592b78bbd29a"
       }
     }
   ],
