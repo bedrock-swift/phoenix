@@ -1,3 +1,4 @@
+import Foundation
 import WayGate
 
 enum PlayerEvent: Sendable {
@@ -10,15 +11,19 @@ actor PlayerPresence {
 
     private struct Player {
         let listing: PlayerList.Player?
+        let identity: BedrockIdentity?
         let spawn: [BedrockPacket]
         let despawn: [BedrockPacket]
         let events: Events.Continuation
         var movement: MoveActorAbsolute?
+        var nextChat: ContinuousClock.Instant?
     }
 
     private var players: [UInt64: Player] = [:]
 
-    func join(runtimeID: UInt64, listing: PlayerList.Player?, events: Events.Continuation) throws {
+    func join(
+        runtimeID: UInt64, listing: PlayerList.Player?, identity: BedrockIdentity? = nil, events: Events.Continuation
+    ) throws {
         guard players[runtimeID] == nil else { throw BedrockError.invalidSessionState }
         var spawn: [BedrockPacket] = []
         var despawn: [BedrockPacket] = []
@@ -48,7 +53,7 @@ actor PlayerPresence {
         for player in players.values where !spawn.isEmpty {
             Self.enqueue(.outgoing(spawn), on: player.events)
         }
-        players[runtimeID] = Player(listing: listing, spawn: spawn, despawn: despawn, events: events)
+        players[runtimeID] = Player(listing: listing, identity: identity, spawn: spawn, despawn: despawn, events: events)
     }
 
     func move(runtimeID: UInt64, position: SIMD3<Float>, rotation: SIMD3<Float>) throws {
@@ -64,6 +69,21 @@ actor PlayerPresence {
         players[runtimeID]?.movement = movement
         for (id, other) in players where id != runtimeID {
             Self.enqueue(.outgoing([packet]), on: other.events)
+        }
+    }
+
+    func chat(runtimeID: UInt64, text: TextPacket, now: ContinuousClock.Instant = .now) throws {
+        guard text.kind == .chat, let player = players[runtimeID], let identity = player.identity,
+              player.nextChat.map({ now >= $0 }) ?? true, text.message.utf8.count <= 1024 else { return }
+        let message = text.message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty, !message.contains(where: \.isNewline) else { return }
+
+        let packet = try TextPacket(
+            kind: .chat, message: message, sourceName: identity.displayName, xuid: identity.xuid
+        ).packet()
+        players[runtimeID]?.nextChat = now.advanced(by: .milliseconds(500))
+        for recipient in players.values {
+            Self.enqueue(.outgoing([packet]), on: recipient.events)
         }
     }
 

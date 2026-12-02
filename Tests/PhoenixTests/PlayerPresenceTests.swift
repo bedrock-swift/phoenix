@@ -68,3 +68,30 @@ private func nextBatch(_ events: inout PlayerPresence.Events.Iterator) async thr
     }
     return packets
 }
+
+@Test func chatUsesTheAuthenticatedSenderAndReachesBothPlayers() async throws {
+    let presence = PlayerPresence()
+    let sender = PlayerPresence.Events.makeStream()
+    let recipient = PlayerPresence.Events.makeStream()
+    let identity = BedrockIdentity(id: UUID(), xuid: "123", displayName: "Alex", publicKeyDER: [])
+    try await presence.join(runtimeID: 1, listing: nil, identity: identity, events: sender.continuation)
+    try await presence.join(runtimeID: 2, listing: nil, events: recipient.continuation)
+    let now = ContinuousClock.now
+    try await presence.chat(runtimeID: 2, text: .init(kind: .chat, message: "unauthenticated"), now: now)
+    try await presence.chat(runtimeID: 1, text: .init(kind: .announcement, message: "announcement"), now: now)
+    try await presence.chat(runtimeID: 1, text: .init(kind: .chat, message: "line\nbreak"), now: now)
+    try await presence.chat(runtimeID: 1, text: .init(
+        kind: .chat, message: " hello ", needsTranslation: true, sourceName: "Steve", xuid: "999", filteredMessage: "fake"
+    ), now: now)
+    try await presence.chat(runtimeID: 1, text: .init(kind: .chat, message: "too soon"), now: now)
+    sender.continuation.finish()
+    recipient.continuation.finish()
+
+    let expected = TextPacket(kind: .chat, message: "hello", sourceName: "Alex", xuid: "123")
+    for stream in [sender.stream, recipient.stream] {
+        var iterator = stream.makeAsyncIterator()
+        let packets = try await nextBatch(&iterator)
+        #expect(try packets.map(TextPacket.init(decoding:)) == [expected])
+        #expect(try await iterator.next() == nil)
+    }
+}

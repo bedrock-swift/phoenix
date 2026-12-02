@@ -75,7 +75,9 @@ public struct PhoenixServer: Sendable {
 
         let events = PlayerPresence.Events.makeStream(bufferingPolicy: .bufferingOldest(256))
         let listing = playerListing(for: session, runtimeID: runtimeID)
-        try await presence.join(runtimeID: runtimeID, listing: listing, events: events.continuation)
+        try await presence.join(
+            runtimeID: runtimeID, listing: listing, identity: session.identity, events: events.continuation
+        )
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
                 group.addTask { await Self.read(session, after: initial, into: events.continuation) }
@@ -170,6 +172,10 @@ public struct PhoenixServer: Sendable {
                         try await publish(resized, excluding: view, on: session)
                         view = resized
                     }
+                case TextPacket.packetID:
+                    guard packet.sender == 0, packet.target == 0,
+                          let text = try? TextPacket(decoding: packet) else { continue }
+                    try await presence.chat(runtimeID: runtimeID, text: text)
                 case CommandRequest.packetID:
                     guard packet.sender == 0, packet.target == 0 else { continue }
                     let request = try CommandRequest(decoding: packet)
