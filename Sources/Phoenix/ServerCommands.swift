@@ -1,6 +1,21 @@
 import WayGate
 
 struct ServerCommands {
+    private enum Command: String, CaseIterable {
+        case help, version
+
+        var description: String {
+            switch self {
+            case .help: "List available commands"
+            case .version: "Show the server version"
+            }
+        }
+    }
+
+    static let available = AvailableCommands(commands: Command.allCases.map {
+        .init(name: $0.rawValue, description: $0.description)
+    })
+
     let gameVersion: String
 
     func execute(_ request: CommandRequest) -> CommandOutput {
@@ -9,21 +24,20 @@ struct ServerCommands {
         }
 
         let words = request.commandLine.split(whereSeparator: \.isWhitespace)
-        guard let name = words.first, name.first == "/" else {
+        guard let name = words.first, name.first == "/",
+              let command = Command(rawValue: name.dropFirst().lowercased()) else {
             return reply("Unknown command", to: request, success: false)
         }
+        guard words.count == 1 else {
+            return reply("Usage: /\(command.rawValue)", to: request, success: false)
+        }
 
-        switch name.dropFirst().lowercased() {
-        case "help":
-            return words.count == 1
-                ? reply("Commands: /help, /version", to: request)
-                : reply("Usage: /help", to: request, success: false)
-        case "version":
-            return words.count == 1
-                ? reply("Phoenix for Bedrock \(gameVersion)", to: request)
-                : reply("Usage: /version", to: request, success: false)
-        default:
-            return reply("Unknown command", to: request, success: false)
+        switch command {
+        case .help:
+            let names = Command.allCases.map { "/\($0.rawValue)" }.joined(separator: ", ")
+            return reply("Commands: \(names)", to: request)
+        case .version:
+            return reply("Phoenix for Bedrock \(gameVersion)", to: request)
         }
     }
 

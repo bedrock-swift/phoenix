@@ -69,7 +69,8 @@ public struct PhoenixServer: Sendable {
         let inventory = InventoryContent(
             windowID: 0, slots: Array(repeating: .empty, count: 36), container: FullContainerName(id: 0)
         )
-        try await session.send([inventory.packet()])
+        let commands = ServerCommands(gameVersion: gameVersion)
+        try await session.send([inventory.packet(), ServerCommands.available.packet()])
 
         var lastViewTick: UInt64?
         var batch: [BedrockPacket]? = initial
@@ -97,7 +98,7 @@ public struct PhoenixServer: Sendable {
                 case CommandRequest.packetID:
                     guard packet.sender == 0, packet.target == 0 else { continue }
                     let request = try CommandRequest(decoding: packet)
-                    let output = ServerCommands(gameVersion: gameVersion).execute(request)
+                    let output = commands.execute(request)
                     try await session.send([output.packet()])
                 case NetworkStackLatency.packetID:
                     if let reply = try NetworkStackLatency.response(to: packet) {

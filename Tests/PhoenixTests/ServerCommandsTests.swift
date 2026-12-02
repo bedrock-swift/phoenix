@@ -14,6 +14,20 @@ import WayGate
     #expect(reply.messages.map(\.text) == ["Phoenix for Bedrock 1.26.60"])
 }
 
+@Test func advertisedCommandsCanBeRunByPlayers() throws {
+    let commands = ServerCommands(gameVersion: "1.26.60")
+    let advertised = try AvailableCommands(decoding: ServerCommands.available.packet())
+    #expect(advertised.commands.map(\.name) == ["help", "version"])
+
+    let origin = CommandOrigin(kind: .player, id: UUID())
+    for command in advertised.commands {
+        #expect(command.permission == .any)
+        #expect(command.overloads == [.init()])
+        let request = CommandRequest(commandLine: "/\(command.name)", origin: origin, version: "1")
+        #expect(commands.execute(request).successCount == 1)
+    }
+}
+
 @Test func commandsRejectInvalidArgumentsAndNonPlayerOrigins() {
     let commands = ServerCommands(gameVersion: "1.26.60")
     let origin = CommandOrigin(kind: .player, id: UUID())
