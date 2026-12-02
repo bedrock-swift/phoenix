@@ -13,6 +13,7 @@ actor PlayerPresence {
         let spawn: [BedrockPacket]
         let despawn: [BedrockPacket]
         let events: Events.Continuation
+        var movement: MoveActorAbsolute?
     }
 
     private var players: [UInt64: Player] = [:]
@@ -40,12 +41,35 @@ actor PlayerPresence {
             guard Self.enqueue(.outgoing([entry]), on: events) else { throw BedrockError.closed }
         }
         for player in players.values where !player.spawn.isEmpty {
-            guard Self.enqueue(.outgoing(player.spawn), on: events) else { throw BedrockError.closed }
+            var snapshot = player.spawn
+            if let movement = player.movement { try snapshot.append(movement.packet()) }
+            guard Self.enqueue(.outgoing(snapshot), on: events) else { throw BedrockError.closed }
         }
         for player in players.values where !spawn.isEmpty {
             Self.enqueue(.outgoing(spawn), on: player.events)
         }
         players[runtimeID] = Player(listing: listing, spawn: spawn, despawn: despawn, events: events)
+    }
+
+    func move(runtimeID: UInt64, position: SIMD3<Float>, rotation: SIMD3<Float>) throws {
+        guard let player = players[runtimeID], player.listing != nil,
+              position.x.isFinite, position.y.isFinite, position.z.isFinite,
+              rotation.x.isFinite, rotation.y.isFinite, rotation.z.isFinite else { return }
+        let movement = MoveActorAbsolute(
+            runtimeID: runtimeID, flags: 0, position: position,
+            rotationBytes: SIMD3(Self.angleByte(rotation.x), Self.angleByte(rotation.y), Self.angleByte(rotation.z))
+        )
+        guard movement != player.movement else { return }
+        let packet = try movement.packet()
+        players[runtimeID]?.movement = movement
+        for (id, other) in players where id != runtimeID {
+            Self.enqueue(.outgoing([packet]), on: other.events)
+        }
+    }
+
+    private static func angleByte(_ degrees: Float) -> UInt8 {
+        let turns = degrees.truncatingRemainder(dividingBy: 360) / 360
+        return UInt8(truncatingIfNeeded: Int(turns * 256))
     }
 
     func leave(runtimeID: UInt64) {

@@ -80,7 +80,10 @@ public struct PhoenixServer: Sendable {
             try await withThrowingTaskGroup(of: Void.self) { group in
                 group.addTask { await Self.read(session, after: initial, into: events.continuation) }
                 do {
-                    try await playEvents(events.stream, session: session, view: view, commands: commands, onMovement: onMovement)
+                    try await playEvents(
+                        events.stream, session: session, runtimeID: runtimeID, view: view,
+                        commands: commands, onMovement: onMovement
+                    )
                 } catch {
                     await session.close()
                     throw error
@@ -129,7 +132,7 @@ public struct PhoenixServer: Sendable {
     }
 
     private func playEvents(
-        _ events: PlayerPresence.Events, session: BedrockSession, view initialView: ChunkView,
+        _ events: PlayerPresence.Events, session: BedrockSession, runtimeID: UInt64, view initialView: ChunkView,
         commands: ServerCommands, onMovement: @Sendable (PlayerAuthInput) -> Void
     ) async throws {
         var view = initialView
@@ -151,6 +154,10 @@ public struct PhoenixServer: Sendable {
                     guard lastViewTick.map({ input.tick > $0 }) ?? true,
                           let moved = ChunkView(position: input.position, radius: view.radius) else { continue }
                     lastViewTick = input.tick
+                    try await presence.move(
+                        runtimeID: runtimeID, position: input.position,
+                        rotation: SIMD3(input.rotation.x, input.rotation.y, input.headYaw)
+                    )
                     if moved.centre != view.centre {
                         try await publish(moved, excluding: view, on: session)
                     }
