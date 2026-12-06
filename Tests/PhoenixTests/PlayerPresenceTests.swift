@@ -71,6 +71,27 @@ private func nextBatch(_ events: inout PlayerPresence.Events.Iterator) async thr
     return packets
 }
 
+@Test func playerIdentityStaysReservedWithoutAListing() async throws {
+    let presence = PlayerPresence()
+    let first = PlayerPresence.Events.makeStream()
+    let second = PlayerPresence.Events.makeStream()
+    defer {
+        first.continuation.finish()
+        second.continuation.finish()
+    }
+    let identity = BedrockIdentity(id: UUID(), xuid: "123", displayName: "Alex", publicKeyDER: [])
+    try await presence.join(runtimeID: 1, listing: nil, identity: identity, events: first.continuation)
+    await #expect(throws: BedrockError.invalidSessionState) {
+        try await presence.join(runtimeID: 2, listing: nil, identity: identity, events: second.continuation)
+    }
+    let otherLogin = BedrockIdentity(id: UUID(), xuid: identity.xuid, displayName: "Alex", publicKeyDER: [])
+    await #expect(throws: BedrockError.invalidSessionState) {
+        try await presence.join(runtimeID: 2, listing: nil, identity: otherLogin, events: second.continuation)
+    }
+    await presence.leave(runtimeID: 1)
+    try await presence.join(runtimeID: 2, listing: nil, identity: otherLogin, events: second.continuation)
+}
+
 @Test func chatUsesTheAuthenticatedSenderAndReachesBothPlayers() async throws {
     let presence = PlayerPresence()
     let sender = PlayerPresence.Events.makeStream()

@@ -17,6 +17,9 @@ actor PlayerPresence {
         let events: Events.Continuation
         var movement: MoveActorAbsolute?
         var nextChat: ContinuousClock.Instant?
+
+        var id: UUID? { identity?.id ?? listing?.id }
+        var xuid: String? { identity?.xuid ?? listing?.xuid }
     }
 
     private var players: [UInt64: Player] = [:]
@@ -25,12 +28,16 @@ actor PlayerPresence {
         runtimeID: UInt64, listing: PlayerList.Player?, identity: BedrockIdentity? = nil, events: Events.Continuation
     ) throws {
         guard players[runtimeID] == nil else { throw BedrockError.invalidSessionState }
+        let id = identity?.id ?? listing?.id
+        let xuid = identity?.xuid ?? listing?.xuid ?? ""
+        if players.values.contains(where: { player in
+            (id != nil && player.id == id) || (!xuid.isEmpty && player.xuid == xuid)
+        }) {
+            throw BedrockError.invalidSessionState
+        }
         var spawn: [BedrockPacket] = []
         var despawn: [BedrockPacket] = []
         if let listing {
-            guard !players.values.contains(where: { $0.listing?.id == listing.id }) else {
-                throw BedrockError.invalidSessionState
-            }
             let entry = try PlayerList(entries: [.add(listing)]).packet()
             let actor = try AddPlayer(
                 id: listing.id, username: listing.username, runtimeID: runtimeID,
