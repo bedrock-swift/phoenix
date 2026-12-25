@@ -114,7 +114,7 @@ private func nextBatch(_ events: inout PlayerPresence.Events.Iterator) async thr
     for stream in [sender.stream, recipient.stream] {
         var iterator = stream.makeAsyncIterator()
         let packets = try await nextBatch(&iterator)
-        #expect(try packets.map(TextPacket.init(decoding:)) == [expected])
+        #expect(try packets.map { try TextPacket(decoding: $0, protocolVersion: BedrockProtocol.currentNumber) } == [expected])
         #expect(try await iterator.next() == nil)
     }
 }
