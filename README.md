@@ -13,7 +13,7 @@ Minecraft Bedrock Edition server in Swift
 
 </div>
 
-Phoenix uses [WayGate](https://github.com/bedrock-swift/waygate) for the game protocol and [NetherNet](https://github.com/bedrock-swift/nethernet) for transport. It currently serves a flat world.
+Phoenix uses [WayGate](https://github.com/bedrock-swift/waygate) for the game protocol and [NetherNet](https://github.com/bedrock-swift/nethernet) for transport. It currently serves a flat world for Bedrock 1.26.71
 
 ## Getting started
 

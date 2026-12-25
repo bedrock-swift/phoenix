@@ -4,18 +4,19 @@ import WayGate
 @testable import Phoenix
 
 @Test func commandRepliesPreserveTheRequestOrigin() throws {
-    let commands = ServerCommands(gameVersion: "1.26.60")
+    let commands = ServerCommands(gameVersion: BedrockProtocol.currentVersion)
     let origin = CommandOrigin(kind: .player, id: UUID(), requestID: "request")
     let request = CommandRequest(commandLine: "  /VERSION  ", origin: origin, version: "1")
     let reply = commands.execute(try CommandRequest(decoding: request.packet()))
-    #expect(try CommandOutput(decoding: reply.packet()) == reply)
+    let packet = try reply.packet(protocolVersion: BedrockProtocol.currentNumber)
+    #expect(try CommandOutput(decoding: packet, protocolVersion: BedrockProtocol.currentNumber) == reply)
     #expect(reply.origin == origin)
     #expect(reply.successCount == 1)
-    #expect(reply.messages.map(\.text) == ["Phoenix for Bedrock 1.26.60"])
+    #expect(reply.messages.map(\.text) == ["Phoenix for Bedrock \(BedrockProtocol.currentVersion)"])
 }
 
 @Test func advertisedCommandsCanBeRunByPlayers() throws {
-    let commands = ServerCommands(gameVersion: "1.26.60")
+    let commands = ServerCommands(gameVersion: BedrockProtocol.currentVersion)
     let advertised = try AvailableCommands(decoding: ServerCommands.available.packet())
     #expect(advertised.commands.map(\.name) == ["help", "version"])
 
@@ -29,7 +30,7 @@ import WayGate
 }
 
 @Test func commandsRejectInvalidArgumentsAndNonPlayerOrigins() {
-    let commands = ServerCommands(gameVersion: "1.26.60")
+    let commands = ServerCommands(gameVersion: BedrockProtocol.currentVersion)
     let origin = CommandOrigin(kind: .player, id: UUID())
     let console = CommandOrigin(kind: .devConsole, id: UUID())
     for request in [
