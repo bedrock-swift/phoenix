@@ -103,6 +103,9 @@ private func nextBatch(_ events: inout PlayerPresence.Events.Iterator) async thr
     try await presence.chat(runtimeID: 2, text: .init(kind: .chat, message: "unauthenticated"), now: now)
     try await presence.chat(runtimeID: 1, text: .init(kind: .announcement, message: "announcement"), now: now)
     try await presence.chat(runtimeID: 1, text: .init(kind: .chat, message: "line\nbreak"), now: now)
+    for message in ["null\u{0}byte", "escape\u{1b}sequence", "tab\tstop", "delete\u{7f}"] {
+        try await presence.chat(runtimeID: 1, text: .init(kind: .chat, message: message), now: now)
+    }
     try await presence.chat(runtimeID: 1, text: .init(
         kind: .chat, message: " hello ", needsTranslation: true, sourceName: "Steve", xuid: "999", filteredMessage: "fake"
     ), now: now)

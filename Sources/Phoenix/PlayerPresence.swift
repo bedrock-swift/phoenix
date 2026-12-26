@@ -83,7 +83,8 @@ actor PlayerPresence {
         guard text.kind == .chat, let player = players[runtimeID], let identity = player.identity,
               player.nextChat.map({ now >= $0 }) ?? true, text.message.utf8.count <= 1024 else { return }
         let message = text.message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !message.isEmpty, !message.contains(where: \.isNewline) else { return }
+        guard !message.isEmpty, !message.contains(where: \.isNewline),
+              !message.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 }) else { return }
 
         let packet = try TextPacket(
             kind: .chat, message: message, sourceName: identity.displayName, xuid: identity.xuid
