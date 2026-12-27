@@ -100,6 +100,10 @@ actor PlayerPresence {
         return UInt8(truncatingIfNeeded: Int(turns * 256))
     }
 
+    func playerNames() -> [String] {
+        players.values.compactMap { $0.identity?.displayName ?? $0.listing?.username }.sorted()
+    }
+
     func leave(runtimeID: UInt64) {
         guard let player = players.removeValue(forKey: runtimeID), !player.despawn.isEmpty else { return }
         for other in players.values {

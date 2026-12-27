@@ -121,3 +121,23 @@ private func nextBatch(_ events: inout PlayerPresence.Events.Iterator) async thr
         #expect(try await iterator.next() == nil)
     }
 }
+
+@Test func playerNamesFollowJoinsAndLeaves() async throws {
+    let presence = PlayerPresence()
+    let first = PlayerPresence.Events.makeStream()
+    let second = PlayerPresence.Events.makeStream()
+    defer {
+        first.continuation.finish()
+        second.continuation.finish()
+    }
+    #expect(await presence.playerNames().isEmpty)
+    let steve = BedrockIdentity(id: UUID(), xuid: "1", displayName: "Steve", publicKeyDER: [])
+    let alex = BedrockIdentity(id: UUID(), xuid: "2", displayName: "Alex", publicKeyDER: [])
+    try await presence.join(runtimeID: 1, listing: nil, identity: steve, events: first.continuation)
+    try await presence.join(runtimeID: 2, listing: nil, identity: alex, events: second.continuation)
+    #expect(await presence.playerNames() == ["Alex", "Steve"])
+    await presence.leave(runtimeID: 1)
+    #expect(await presence.playerNames() == ["Alex"])
+    await presence.leave(runtimeID: 2)
+    #expect(await presence.playerNames().isEmpty)
+}
