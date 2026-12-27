@@ -2,12 +2,13 @@ import WayGate
 
 struct ServerCommands {
     private enum Command: String, CaseIterable {
-        case help, version
+        case help, version, list
 
         var description: String {
             switch self {
             case .help: "List available commands"
             case .version: "Show the server version"
+            case .list: "List online players"
             }
         }
     }
@@ -18,7 +19,7 @@ struct ServerCommands {
 
     let gameVersion: String
 
-    func execute(_ request: CommandRequest) -> CommandOutput {
+    func execute(_ request: CommandRequest, playerNames: [String] = []) -> CommandOutput {
         guard request.origin.kind == .player, !request.isInternal else {
             return reply("Command unavailable", to: request, success: false)
         }
@@ -36,6 +37,10 @@ struct ServerCommands {
         case .help:
             let names = Command.allCases.map { "/\($0.rawValue)" }.joined(separator: ", ")
             return reply("Commands: \(names)", to: request)
+        case .list:
+            let names = playerNames.joined(separator: ", ")
+            let message = playerNames.isEmpty ? "Players online: 0" : "Players online (\(playerNames.count)): \(names)"
+            return reply(message, to: request)
         case .version:
             return reply("Phoenix for Bedrock \(gameVersion)", to: request)
         }

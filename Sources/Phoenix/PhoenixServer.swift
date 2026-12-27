@@ -189,7 +189,7 @@ public struct PhoenixServer: Sendable {
                 case CommandRequest.packetID:
                     guard packet.sender == 0, packet.target == 0 else { continue }
                     let request = try CommandRequest(decoding: packet)
-                    let output = commands.execute(request)
+                    let output = commands.execute(request, playerNames: await presence.playerNames())
                     try await session.send([output.packet(protocolVersion: BedrockProtocol.currentNumber)])
                 case NetworkStackLatency.packetID:
                     if let reply = try NetworkStackLatency.response(to: packet) {
