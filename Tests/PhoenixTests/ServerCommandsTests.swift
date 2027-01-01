@@ -19,11 +19,15 @@ import WayGate
     let commands = ServerCommands(gameVersion: BedrockProtocol.currentVersion)
     let advertised = try AvailableCommands(decoding: ServerCommands.available.packet())
     #expect(advertised.commands.map(\.name) == ["help", "version", "list"])
+    #expect(advertised.enumValues == ["help", "version", "list"])
+    #expect(advertised.enums == [.init(name: "command", valueIndices: [0, 1, 2])])
 
     let origin = CommandOrigin(kind: .player, id: UUID())
     for command in advertised.commands {
         #expect(command.permission == .any)
-        #expect(command.overloads == [.init()])
+        let parameters: [AvailableCommands.Parameter] = command.name == "help"
+            ? [.init(name: "command", type: 0x300000, optional: true)] : []
+        #expect(command.overloads == [.init(parameters: parameters)])
         let request = CommandRequest(commandLine: "/\(command.name)", origin: origin, version: "1")
         #expect(commands.execute(request).successCount == 1)
     }
@@ -59,4 +63,20 @@ import WayGate
     #expect(try CommandOutput(decoding: packet, protocolVersion: BedrockProtocol.currentNumber) == populated)
     let invalid = CommandRequest(commandLine: "/list extra", origin: origin, version: "1")
     #expect(commands.execute(invalid, playerNames: ["Alex"]).successCount == 0)
+}
+
+@Test func helpDescribesIndividualCommands() {
+    let commands = ServerCommands(gameVersion: BedrockProtocol.currentVersion)
+    let origin = CommandOrigin(kind: .player, id: UUID(), requestID: "help")
+    for input in ["/help version", "/HELP /VERSION"] {
+        let request = CommandRequest(commandLine: input, origin: origin, version: "1")
+        let output = commands.execute(request)
+        #expect(output.origin == origin)
+        #expect(output.successCount == 1)
+        #expect(output.messages.map(\.text) == ["/version: Show the server version"])
+    }
+    for input in ["/help unknown", "/help version extra"] {
+        let request = CommandRequest(commandLine: input, origin: origin, version: "1")
+        #expect(commands.execute(request).successCount == 0)
+    }
 }

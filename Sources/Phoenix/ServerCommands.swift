@@ -13,9 +13,15 @@ struct ServerCommands {
         }
     }
 
-    static let available = AvailableCommands(commands: Command.allCases.map {
-        .init(name: $0.rawValue, description: $0.description)
-    })
+    static let available = AvailableCommands(
+        enumValues: Command.allCases.map(\.rawValue),
+        enums: [.init(name: "command", valueIndices: Command.allCases.indices.map { UInt32($0) })],
+        commands: Command.allCases.map {
+            let parameters: [AvailableCommands.Parameter] = $0 == .help
+                ? [.init(name: "command", type: 0x300000, optional: true)] : []
+            return .init(name: $0.rawValue, description: $0.description, overloads: [.init(parameters: parameters)])
+        }
+    )
 
     let gameVersion: String
 
@@ -28,6 +34,14 @@ struct ServerCommands {
         guard let name = words.first, name.first == "/",
               let command = Command(rawValue: name.dropFirst().lowercased()) else {
             return reply("Unknown command", to: request, success: false)
+        }
+        if command == .help, words.count == 2 {
+            let name = words[1].lowercased()
+            let lookup = name.hasPrefix("/") ? String(name.dropFirst()) : name
+            guard let target = Command(rawValue: lookup) else {
+                return reply("Unknown command", to: request, success: false)
+            }
+            return reply("/\(target.rawValue): \(target.description)", to: request)
         }
         guard words.count == 1 else {
             return reply("Usage: /\(command.rawValue)", to: request, success: false)
